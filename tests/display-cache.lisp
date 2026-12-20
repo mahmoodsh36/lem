@@ -7,11 +7,11 @@
   ;; 1. The Commutativity Check (Does order matter?)
   (ok (not (= (lem-core::mix-hashes 1 2 3)
               (lem-core::mix-hashes 3 2 1))))
-  
+
   ;; 2. The Cancellation Check (Do duplicate values erase each other?)
   (ok (not (= (lem-core::mix-hashes 42 42)
               (lem-core::mix-hashes 0))))
-  
+
   ;; 3. Type Safety Check (Does it always evaluate to a raw machine integer?)
   (ok (typep (lem-core::mix-hashes "string" 100 'some-symbol '(:keyword 5))
              'integer)))
@@ -96,6 +96,21 @@
     (ok (= 3 (length (lem-core::remove-drawing-cache-entries-from entries 30))))
     ;; A y of 0 removes everything.
     (ok (null (lem-core::remove-drawing-cache-entries-from entries 0)))))
+
+(deftest test-remove-overlapped-cache-entries
+  ;; A line two rows high (larger text, an image) drawn at y 1 covers the
+  ;; rows 1 and 2: the entries of both are dropped, not only the one at y 1,
+  ;; or a later line equal to the stale entry of row 2 would not be drawn.
+  ;; `lem-core::` reaches the unexported helper on purpose (white-box test).
+  (let ((entries (list (list 0 1 nil) (list 1 1 nil) (list 2 1 nil) (list 3 1 nil))))
+    (ok (equal (lem-core::remove-overlapped-cache-entries entries 1 2)
+               (list (list 0 1 nil) (list 3 1 nil))))
+    ;; a line one row high drops the entry of its row only
+    (ok (equal (lem-core::remove-overlapped-cache-entries entries 3 1)
+               (list (list 0 1 nil) (list 1 1 nil) (list 2 1 nil))))
+    ;; a taller entry is dropped by a line drawn over any of its rows
+    (ok (equal (lem-core::remove-overlapped-cache-entries (list (list 0 2 nil) (list 2 1 nil)) 1 1)
+               (list (list 2 1 nil))))))
 
 (deftest test-fingerprint-detects-attribute-mutation
   ;; An attribute mutated in place (e.g. recoloring the shared `cursor`

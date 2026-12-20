@@ -70,8 +70,8 @@
   (move-point point (buffer-end-point (point-buffer point))))
 
 (defun line-offset (point n &optional (charpos 0))
-  "If N is a positive number, move POINT N lines down. If N is a negative number, move POINT N lines up. 
-If the move is successful, return the moved point. Otherwise, if there is no line at the destination, 
+  "If N is a positive number, move POINT N lines down. If N is a negative number, move POINT N lines up.
+If the move is successful, return the moved point. Otherwise, if there is no line at the destination,
 the position of POINT is left as it is and NIL is returned.
 CHARPOS is the offset from the start of the line after the move."
   (cond
@@ -122,8 +122,8 @@ CHARPOS is the offset from the start of the line after the move."
            (decf n (1+ charpos))))))
 
 (defun character-offset (point n)
-  "If N is a positive number, move POINT forward by N characters. If N is a negative number, move POINT backward by N characters. 
-If the move is successful, return the moved point; otherwise, if the destination is beyond the buffer, the position of POINT is 
+  "If N is a positive number, move POINT forward by N characters. If N is a negative number, move POINT backward by N characters.
+If the move is successful, return the moved point; otherwise, if the destination is beyond the buffer, the position of POINT is
 left as it is and NIL is returned."
   (%character-offset point n
                      (lambda (linum line charpos)
@@ -496,8 +496,9 @@ The difference from 'insert-string' is that the text properties in 'buffer' are 
   (loop :for line := (point-line (buffer-start-point buffer)) :then (line:line-next line)
         :while line
         :do (insert-string point (line:line-string line))
-            (setf (line:line-plist (point-line point)) (line:line-plist line))
-            (insert-character point #\newline)))
+            (setf (line:line-plist (point-line point)) (copy-tree (line:line-plist line)))
+            (when (line:line-next line)
+              (insert-character point #\newline))))
 
 (defun buffer-text (buffer)
   (points-to-string (buffer-start-point buffer)

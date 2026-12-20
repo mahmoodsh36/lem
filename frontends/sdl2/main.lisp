@@ -275,6 +275,16 @@
       (display:with-renderer (display)
         (floor (display:display-height display) (display:display-char-height display))))))
 
+(defmethod lem-if:set-frame-color ((implementation sdl2) mode)
+  "Set the window frame to MODE, :dark or :light.
+Implemented on macOS; elsewhere, or before the window exists, this does
+nothing. Can be called from any thread."
+  (let ((display (display:current-display)))
+    (when display
+      (lem-darwin/appearance:dispatch-set-window-appearance
+       (lem-sdl2/wm:cocoa-window (display:display-window display))
+       mode))))
+
 (defmethod lem-if:display-title ((implementation sdl2))
   (with-debug ("lem-if:display-title")
     (display:with-display (display)
@@ -544,7 +554,7 @@
 
 (defgeneric lem-if::display-borderless-p (implementation)
   (:documentation
-   "Return `t' if FRAME is borderless, `nil' otherwise. 
+   "Return `t' if FRAME is borderless, `nil' otherwise.
 Default IMPLEMENTATION should return `t' as fallback. ")
   (:method (implementation) t)
   (:method ((implementation sdl2))
@@ -560,13 +570,13 @@ Default IMPLEMENTATION should return `t' as fallback. ")
   (with-debug ("(setf lem-if::display-borderless-p)")
     (sdl2:in-main-thread ()
       (display:with-display (display)
-        (sdl2-ffi.functions:sdl-set-window-bordered (display:display-window display) 
+        (sdl2-ffi.functions:sdl-set-window-bordered (display:display-window display)
                                                     (if boolean 0 1))))))
 
 (in-package :lem-core)
 
 (defun lem-core::display-borderless-p ()
-  "Get/Set current display if borderless. 
+  "Get/Set current display if borderless.
 Return `t' for borderless (no-titlebar), `nil' for otherwise. "
   (lem-if::display-borderless-p (implementation)))
 
